@@ -3,7 +3,8 @@ FROM node:24-bookworm-slim@sha256:3638d9a6fe4030bd716be989438248074489337ba32756
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         bash git ca-certificates curl openssh-server ripgrep procps \
-    && usermod --home /data/home root \
+    && sed -i -E 's|^(root:[^:]*:[^:]*:[^:]*:[^:]*:)[^:]*:|\1/data/home:|' /etc/passwd \
+    && test "$(getent passwd root | cut -d: -f6)" = /data/home \
     && rm -rf /var/lib/apt/lists/*
 
 # SSH is key-only. The root account uses the same persistent home as the browser terminal, and the
