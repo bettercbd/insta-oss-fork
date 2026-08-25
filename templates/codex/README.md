@@ -11,12 +11,13 @@ that runs in your terminal; this template gives that terminal a URL and a disk.
 
 The image is built from the Dockerfile in this directory: `node:24-bookworm-slim` (pinned by
 digest) plus [ttyd](https://github.com/tsl0922/ttyd) 1.7.7 (verified against a pinned SHA-256) and
-`@openai/codex` pinned to an exact version. Nothing floats on `latest`, so a restart gives you the
-same environment.
+`@openai/codex` pinned to an exact version. OpenSSH is also installed for key-only access on port
+22. Nothing floats on `latest`, so a restart gives you the same environment.
 
 ## What you get by hosting it
 
 - An HTTPS URL for the terminal, with no port forwarding or tunnel to manage.
+- Direct SSH access as `root` when port 22 is published, using the public key built into the image.
 - A 1 GiB volume mounted at `/data`. `HOME` is set to `/data/home`, so your CLI login, shell
   history, and any repositories you clone survive restarts, redeploys, and version upgrades.
 - The terminal password stored as a managed secret rather than baked into the image.
@@ -37,6 +38,11 @@ same environment.
 | `OPENAI_API_KEY` | no | Authenticates the CLI without an interactive login. Leave blank to run `codex login` in the terminal instead. |
 
 Set by the template, not by you: `HOME=/data/home` (puts your home directory on the volume).
+
+The image also listens on port 22 for key-only SSH. The hosted template exposes the browser
+terminal on port 7681; when running the image somewhere that publishes port 22, connect as `root`
+with the private key matching the built-in `icbd@M1P16` public key. SSH host keys and any additional
+authorized keys are kept on the `/data` volume.
 
 ## After deploy
 
