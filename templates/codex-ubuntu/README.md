@@ -77,7 +77,7 @@ docker run -p 7681:7681 -p 2222:22 \
   -e ACCESS_PASSWORD='<browser-password>' \
   -e SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)" \
   -v codex-ubuntu-data:/data \
-  ghcr.io/insforge/insta-oss/templates/codex-ubuntu:0.2.0
+  ghcr.io/bettercbd/codex-ubuntu:0.2.0
 
 ssh -p 2222 ubuntu@localhost
 ```

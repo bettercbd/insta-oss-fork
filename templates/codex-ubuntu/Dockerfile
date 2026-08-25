@@ -1,6 +1,8 @@
 # Ubuntu 24.04 LTS base pinned by multi-platform OCI index digest: tags float.
 FROM ubuntu:24.04@sha256:33ceb71981b602c1a7443a53469e4dba065f7503eab3078a2d7a57a2ab987517
 
+LABEL org.opencontainers.image.source="https://github.com/bettercbd/insta-oss-fork"
+
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         bash git ca-certificates curl ripgrep procps nodejs npm openssh-server \
     && rm -rf /var/lib/apt/lists/*
@@ -12,6 +14,7 @@ RUN if id -u ubuntu >/dev/null 2>&1; then \
     else \
         useradd --home-dir /data/home --shell /bin/bash ubuntu; \
     fi \
+    && passwd -d ubuntu \
     && mkdir -p /data/home /run/sshd \
     && printf '%s\n' \
         'Port 22' \

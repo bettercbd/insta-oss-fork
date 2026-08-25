@@ -7,13 +7,9 @@ on:
       - "templates/codex-ubuntu/**"
       - ".github/workflows/templates-build-images.yml"
   push:
-    branches: [main, devel]
+    branches: [main, devel, feat/template-codex-ubuntu]
     paths:
-      - "templates/claude-code/**"
-      - "templates/codex/**"
       - "templates/codex-ubuntu/**"
-      - "templates/pi/**"
-      - "templates/hermes/**"
       - ".github/workflows/templates-build-images.yml"
   workflow_dispatch:
 
@@ -24,9 +20,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        template: ${{ github.event_name == 'pull_request' && fromJSON('["codex-ubuntu"]') || fromJSON('["claude-code", "codex", "codex-ubuntu", "pi", "hermes"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -37,22 +30,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: version
-        run: echo "version=$(grep '^version:' templates/${{ matrix.template }}/insta.template.yaml | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      # Canonical version tags (the ones manifests reference) publish ONLY from main. The devel
-      # branch gets sha- and branch-scoped tags. Pull requests build codex-ubuntu without pushing,
-      # so fork PRs work with their read-only GITHUB_TOKEN.
+        run: echo "version=$(grep '^version:' templates/codex-ubuntu/insta.template.yaml | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       - id: tags
         env:
-          IMAGE: ghcr.io/insforge/insta-oss/templates/${{ matrix.template }}
+          IMAGE: ghcr.io/bettercbd/codex-ubuntu
         run: |
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "tags=$IMAGE:${{ steps.version.outputs.version }},$IMAGE:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tags=$IMAGE:sha-${{ github.sha }},$IMAGE:branch-$(echo '${{ github.ref_name }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
-          fi
+          echo "tags=$IMAGE:${{ steps.version.outputs.version }},$IMAGE:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
-          context: templates/${{ matrix.template }}
+          context: templates/codex-ubuntu
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.tags.outputs.tags }}
           platforms: linux/amd64
