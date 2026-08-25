@@ -2,8 +2,24 @@
 FROM node:24-bookworm-slim@sha256:3638d9a6fe4030bd716be989438248074489337ba3275657f93595428be4fc03
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        bash git ca-certificates curl ripgrep procps \
+        bash git ca-certificates curl openssh-server ripgrep procps \
+    && usermod --home /data/home root \
     && rm -rf /var/lib/apt/lists/*
+
+# SSH is key-only. The root account uses the same persistent home as the browser terminal, and the
+# entrypoint installs this public key without replacing any keys added later on the volume.
+RUN install -d -m 0755 /usr/local/share/codex /etc/ssh/sshd_config.d \
+    && printf '%s\n' \
+        'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDcwqvufLs6I/30FIf2Nrmm3eK99FSnGPeRSvfs9IlWk icbd@M1P16' \
+        > /usr/local/share/codex/authorized_keys \
+    && chmod 0444 /usr/local/share/codex/authorized_keys \
+    && printf '%s\n' \
+        'PermitRootLogin prohibit-password' \
+        'PasswordAuthentication no' \
+        'KbdInteractiveAuthentication no' \
+        'PubkeyAuthentication yes' \
+        'AuthorizedKeysFile .ssh/authorized_keys' \
+        > /etc/ssh/sshd_config.d/codex.conf
 
 # ttyd: browser terminal over HTTPS (same approach as Railway's pi template)
 ARG TTYD_VERSION=1.7.7
@@ -27,5 +43,5 @@ RUN npm install -g @openai/codex@0.148.0
 ENV HOME=/data/home
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-EXPOSE 7681
+EXPOSE 22 7681
 CMD ["/entrypoint.sh"]
