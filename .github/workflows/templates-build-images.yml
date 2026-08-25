@@ -2,13 +2,14 @@ name: templates-build-images
 # Prebuild the workspace images so those templates are image-type for the deploy executor
 # (a deploy pulls in seconds instead of building for minutes).
 on:
-  push:
-    branches: [main, devel, "feat/**"]
+  pull_request:
     paths:
-      - "templates/claude-code/**"
-      - "templates/codex/**"
-      - "templates/pi/**"
-      - "templates/hermes/**"
+      - "templates/codex-ubuntu/**"
+      - ".github/workflows/templates-build-images.yml"
+  push:
+    branches: [main, devel, feat/template-codex-ubuntu]
+    paths:
+      - "templates/codex-ubuntu/**"
       - ".github/workflows/templates-build-images.yml"
   workflow_dispatch:
 
@@ -19,36 +20,25 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        template: [claude-code, codex, pi, hermes]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: version
-        run: echo "version=$(grep '^version:' templates/${{ matrix.template }}/insta.template.yaml | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      # Canonical version tags (the ones manifests reference) publish ONLY from main. A branch
-      # must never overwrite the artifact a published template pulls, so branch builds get sha-
-      # and branch-scoped tags instead, which is enough to test a manifest before it merges.
-      # Kept push-triggered rather than pull_request: a fork PR gets a read-only GITHUB_TOKEN and
-      # could not push a package anyway.
+        run: echo "version=$(grep '^version:' templates/codex-ubuntu/insta.template.yaml | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       - id: tags
         env:
-          IMAGE: ghcr.io/insforge/insta-oss/templates/${{ matrix.template }}
+          IMAGE: ghcr.io/bettercbd/codex-ubuntu
         run: |
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "tags=$IMAGE:${{ steps.version.outputs.version }},$IMAGE:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tags=$IMAGE:sha-${{ github.sha }},$IMAGE:branch-$(echo '${{ github.ref_name }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
-          fi
+          echo "tags=$IMAGE:${{ steps.version.outputs.version }},$IMAGE:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
-          context: templates/${{ matrix.template }}
-          push: true
+          context: templates/codex-ubuntu
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.tags.outputs.tags }}
           platforms: linux/amd64
